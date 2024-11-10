@@ -1,5 +1,3 @@
-# Loginprocessen og Fejlhåndteringsstrategier
-
 I denne del af dokumentationen beskrives loginprocessen i Ønskeliste Applikationen samt de anvendte fejlhåndteringsstrategier.
 
 ## Loginprocessen
