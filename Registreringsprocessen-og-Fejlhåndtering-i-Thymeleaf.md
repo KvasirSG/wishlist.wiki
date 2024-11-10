@@ -1,6 +1,6 @@
-### Registreringsprocessen
+# Registreringsprocessen
 
-#### 1. Registreringsformular
+## 1. Registreringsformular
 Brugeren kan oprette en konto via en formular, der binder data til `AppUser`-modellen. Formularen inkluderer følgende felter:
    - **Email**: Valideres som en gyldig email, og skal være unik. Valideringen håndteres af `@UniqueEmail`.
    - **Adgangskode**: Skal have en minimumslængde på 8 tegn.
@@ -8,7 +8,7 @@ Brugeren kan oprette en konto via en formular, der binder data til `AppUser`-mod
 
 Thymeleaf anvendes til at binde felterne til `AppUser`-modellen vha. `th:field`, hvilket gør visningen intuitiv for brugeren.
 
-#### 2. Validering i `AppUser` Modellen
+## 2. Validering i `AppUser` Modellen
 `AppUser`-modellen indeholder feltvalideringer og brugerdefinerede annoteringer:
 
    - **@UniqueEmail**: Sikrer, at emailen er unik. Dette opnås med `UniqueEmailValidator`, som checker om emailen allerede findes i databasen.
@@ -23,7 +23,7 @@ Thymeleaf anvendes til at binde felterne til `AppUser`-modellen vha. `th:field`,
 private String email;
 ```
 
-#### 3. `AppUserService` Metoder
+## 3. `AppUserService` Metoder
 `AppUserService` håndterer oprettelse og lagring af brugere i databasen:
 
    - **`saveUser` Metoden**:
@@ -37,7 +37,7 @@ private String email;
        }
        ```
 
-#### 4. Fejlhåndtering i Thymeleaf-formularen
+## 4. Fejlhåndtering i Thymeleaf-formularen
 Thymeleaf-formularen viser fejlbeskeder, hvis valideringen fejler:
    - **Email, Brugernavn og Adgangskode**: Hvert felt har en `th:errors`-sektion, som viser relevante fejlbeskeder direkte ved inputfelterne.
    - **Eksempel på Thymeleaf-kode**:
@@ -45,23 +45,23 @@ Thymeleaf-formularen viser fejlbeskeder, hvis valideringen fejler:
      <div th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="error-message"></div>
      ```
 
-#### 5. Controller og Endpoint
+## 5. Controller og Endpoint
 Data fra registreringsformularen sendes til `POST /register`-endpointet i `UserController`. Controlleren håndterer valideringsfejl og videresender dataen til Thymeleaf, hvis nødvendigt:
    - **BindingResult**: Bruges til at håndtere eventuelle valideringsfejl, som vises i Thymeleaf-formularen.
    - **Succes-omdirigering**: Ved succesfuld registrering omdirigeres brugeren til `/login` med en succesmeddelelse.
    - **Fejl-omdirigering**: Ved valideringsfejl forbliver brugeren på registreringssiden, og fejlmeddelelserne vises.
 
-### Fejlhåndtering i Thymeleaf
+# Fejlhåndtering i Thymeleaf
 
-#### 1. Feltvalidering
+## 1. Feltvalidering
 Thymeleaf-skabeloner understøtter inline valideringsbeskeder, som vises ved siden af felterne i registreringsformularen. 
 
-#### 2. Brugerdefinerede Valideringsannoteringer
+## 2. Brugerdefinerede Valideringsannoteringer
 Brugerdefinerede valideringsannoteringer som `@UniqueEmail` og `@UniqueUsername` sikrer, at email og brugernavn er unikke. 
    - **`UniqueEmailValidator` og `UniqueUsernameValidator`** anvender `AppUserRepository` til at verificere, at der ikke findes en bruger med samme email eller brugernavn.
 
-#### 3. Global Fejlhåndtering
+## 3. Global Fejlhåndtering
 Globale fejl kan håndteres med `@ControllerAdvice`, hvilket giver en ensartet fejlhåndtering på tværs af applikationen.
 
-#### 4. Brugerdefinerede Fejlsider
+## 4. Brugerdefinerede Fejlsider
 I tilfælde af alvorlige fejl har applikationen brugerdefinerede fejlsider (f.eks. `error/404.html` og `error/500.html`), der giver brugeren nyttige meddelelser og vejledning til næste trin.
