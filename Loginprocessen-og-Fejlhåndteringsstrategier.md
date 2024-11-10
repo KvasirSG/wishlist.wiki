@@ -1,11 +1,59 @@
-I denne del af dokumentationen beskrives loginprocessen i Ønskeliste Applikationen samt de anvendte fejlhåndteringsstrategier.
+I denne dokumentation beskrives loginprocessen og fejlhåndteringsstrategier i Ønskeliste Applikationen med den nyeste sikkerhedskonfiguration.
 
 ## Loginprocessen
 
-Loginprocessen i applikationen gør det muligt for registrerede brugere at logge ind med deres email og adgangskode. Her er de vigtigste elementer og trin i processen:
+Applikationen gør brug af Spring Security til at administrere login, autorisation, og fejlhåndtering. Her er de vigtigste elementer i processen:
 
-### 1. Login-side (View)
-Login-siden (`login.html`) er bygget med Thymeleaf og indeholder et simpelt formularlayout med inputfelter til email og adgangskode. Layoutet er responsivt og har en stil, der forbedrer brugeroplevelsen.
+### 1. Sikkerhedskonfiguration (SecurityConfig)
+`SecurityConfig`-klassen indeholder den centrale opsætning for login og sikkerhed i applikationen:
+
+```java
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    private final CustomUserDetailsService customUserDetailsService;
+    private final PasswordEncoder passwordEncoder;
+
+    public SecurityConfig(CustomUserDetailsService customUserDetailsService, PasswordEncoder passwordEncoder) {
+        this.customUserDetailsService = customUserDetailsService;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+                .csrf(csrf -> csrf.disable())  // Deaktiver CSRF til udvikling, aktiver for produktion
+                .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers("/css/**", "/register", "/login").permitAll()
+                        .anyRequest().authenticated()
+                )
+                .formLogin(form -> form
+                        .loginPage("/login")
+                        .defaultSuccessUrl("/profile") // TODO: Justeres til den ønskede side for brugere efter login
+                        .permitAll()
+                )
+                .logout(logout -> logout
+                        .logoutUrl("/logout")
+                        .logoutSuccessUrl("/login?logout")
+                        .permitAll()
+                );
+
+        return http.build();
+    }
+}
+```
+
+**Konfigurationsdetaljer**:
+- **CSRF Beskyttelse**: CSRF (Cross-Site Request Forgery) er deaktiveret til udvikling. Sørg for at aktivere det i produktionsmiljøet.
+- **Autorisation**: Tilgængelighed er angivet med:
+  - **`/css/**`, `/register`, `/login`**: Tilgængelig uden login.
+  - **Andre sider**: Kræver, at brugeren er logget ind.
+- **Form Login**: Angiver login-siden (`/login`), hvor brugeren vil blive omdirigeret ved fejlslagent login eller logout. Efter succesfuld login bliver brugeren dirigeret til `/profile`.
+- **Logout**: Brugeren kan logge ud via `/logout`, og omdirigeres herefter til `/login?logout`, hvor en logout-besked vises.
+
+### 2. Login-side (View)
+Login-siden (`login.html`) er en simpel Thymeleaf-skabelon med inputfelter til email og adgangskode. Formdata sendes til `/login`, hvor det valideres af Spring Security.
 
 **HTML-struktur**:
 ```html
@@ -36,61 +84,21 @@ Login-siden (`login.html`) er bygget med Thymeleaf og indeholder et simpelt form
 </html>
 ```
 
-**Beskrivelse**:
-- Formularen poster data til `/login`, hvor autentificeringsprocessen håndteres af Spring Security.
-- Hvis brugeren indtaster ugyldige oplysninger, vises en fejlmeddelelse.
-- Ved succesfuld logout vises en bekræftelsesmeddelelse.
-
-### 2. Spring Security Konfiguration
-Spring Security håndterer autentificeringsprocessen og beskytter endpoints. Konfigurationen specificerer, hvordan applikationen skal behandle loginanmodninger.
-
-```java
-@Override
-protected void configure(HttpSecurity http) throws Exception {
-    http
-        .authorizeRequests()
-            .antMatchers("/register", "/login", "/css/**").permitAll()
-            .anyRequest().authenticated()
-        .and()
-        .formLogin()
-            .loginPage("/login")
-            .defaultSuccessUrl("/wishlists", true)
-            .failureUrl("/login?error=true")
-        .and()
-        .logout()
-            .logoutUrl("/logout")
-            .logoutSuccessUrl("/login?logout=true");
-}
-```
-
-**Konfigurationsdetaljer**:
-- **Autorisation**: Uautoriserede brugere har adgang til registrerings- og login-siderne, mens alle andre sider kræver login.
-- **Form Login**: Indstiller login-siden, standard-succes-URL (`/wishlists`), og fejlside ved fejl (`/login?error=true`).
-- **Logout**: Logger brugeren ud og omdirigerer til login-siden med en logout-bekræftelse (`/login?logout=true`).
-
 ### 3. Fejlhåndtering under Login
 
-Applikationen anvender flere fejlhåndteringsstrategier til loginprocessen for at sikre god brugeroplevelse og feedback til brugeren.
+**Ugyldig Email eller Adgangskode**: Hvis brugeren indtaster forkert email eller adgangskode, bliver de omdirigeret til `/login?error=true`, og en fejlmeddelelse vises:
+```html
+<div th:if="${param.error}" class="text-red-500 text-center mt-4">Ugyldig email eller adgangskode</div>
+```
 
-- **Ugyldig Email eller Adgangskode**: Hvis en bruger indtaster forkerte loginoplysninger, bliver de omdirigeret til `/login?error=true`, hvor en fejlmeddelelse vises med Thymeleaf:
-  ```html
-  <div th:if="${param.error}" class="text-red-500 text-center mt-4">Ugyldig email eller adgangskode</div>
-  ```
-
-- **Logout Feedback**: Når brugeren logger ud, omdirigeres de til `/login?logout=true`, og en besked vises, der bekræfter, at logout var succesfuldt:
-  ```html
-  <div th:if="${param.logout}" class="text-green-500 text-center mt-4">Du er logget ud</div>
-  ```
-
-### 4. Sikkerhedskrav og Validering
-
-Spring Security sikrer, at kun autentificerede brugere har adgang til beskyttede endpoints. Systemet kræver email- og adgangskodekombinationen ved login og benytter Spring Security’s indbyggede autentificeringsmekanismer. Desuden er følgende sikkerhedskrav implementeret:
-
-- **Brugerunikt Email og Brugernavn**: Gennem valideringsannoteringerne `@UniqueEmail` og `@UniqueUsername`, sikrer applikationen, at hver bruger har en unik email og brugernavn.
+**Logout Feedback**: Ved logout omdirigeres brugeren til `/login?logout=true`, og en besked vises, som bekræfter logout:
+```html
+<div th:if="${param.logout}" class="text-green-500 text-center mt-4">Du er logget ud</div>
+```
 
 ## Opsummering
 
-Loginprocessen og de tilhørende fejlhåndteringsstrategier sikrer, at:
-- Brugerne nemt kan logge ind med deres email og adgangskode.
-- Applikationen viser relevante fejlmeddelelser og logout-beskeder.
-- Spring Security beskytter applikationen mod uautoriseret adgang til beskyttede sider.
+Denne sikkerhedskonfiguration sikrer, at:
+- Kun autoriserede brugere får adgang til beskyttede områder.
+- Brugeren bliver tydeligt informeret, hvis login fejler.
+- Applikationen tilbyder en intuitiv og sikker login- og logout-proces for brugeren.
