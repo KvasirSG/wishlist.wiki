@@ -1,5 +1,3 @@
-## Registreringsprocessen og Fejlhåndtering i Thymeleaf
-
 ### Registreringsprocessen
 
 #### 1. Registreringsformular
